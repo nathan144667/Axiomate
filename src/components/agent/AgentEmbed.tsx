@@ -8,8 +8,7 @@ interface Message {
   content: string;
 }
 
-const PLACEHOLDER_RESPONSE =
-  "Merci pour votre message ! Je suis l'agent IA d'Axiomate. Cette fonctionnalité sera bientôt connectée à notre système. En attendant, n'hésitez pas à nous contacter via le formulaire de contact.";
+const WEBHOOK_URL = process.env.NEXT_PUBLIC_N8N_CHAT_WEBHOOK_URL || "";
 
 export default function AgentEmbed() {
   const [messages, setMessages] = useState<Message[]>([
@@ -22,6 +21,7 @@ export default function AgentEmbed() {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionId] = useState(() => crypto.randomUUID());
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,17 +43,38 @@ export default function AgentEmbed() {
     setInput("");
     setIsLoading(true);
 
-    // Simulate response delay (will be replaced with n8n webhook call)
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    try {
+      const response = await fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "sendMessage",
+          sessionId,
+          chatInput: text,
+        }),
+      });
 
-    const assistantMessage: Message = {
-      id: (Date.now() + 1).toString(),
-      role: "assistant",
-      content: PLACEHOLDER_RESPONSE,
-    };
+      const data = await response.json();
 
-    setMessages((prev) => [...prev, assistantMessage]);
-    setIsLoading(false);
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: data.output || data.text || data.response || "Désolé, je n'ai pas pu traiter votre demande. Veuillez réessayer.",
+      };
+
+      setMessages((prev) => [...prev, assistantMessage]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: "Une erreur est survenue. Veuillez réessayer ou nous contacter via le formulaire de contact.",
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (

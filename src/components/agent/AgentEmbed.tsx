@@ -54,12 +54,28 @@ export default function AgentEmbed() {
         }),
       });
 
-      const data = await response.json();
+      const raw = await response.text();
+      let content = "Désolé, je n'ai pas pu traiter votre demande. Veuillez réessayer.";
+
+      try {
+        const data = JSON.parse(raw);
+        if (typeof data === "string") {
+          content = data;
+        } else if (Array.isArray(data)) {
+          content = data[0]?.output || data[0]?.text || data[0]?.response || JSON.stringify(data);
+        } else {
+          content = data.output || data.text || data.response || JSON.stringify(data);
+        }
+      } catch {
+        if (raw && raw.length > 0) {
+          content = raw;
+        }
+      }
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: data.output || data.text || data.response || "Désolé, je n'ai pas pu traiter votre demande. Veuillez réessayer.",
+        content,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);

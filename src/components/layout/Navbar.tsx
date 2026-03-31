@@ -43,6 +43,12 @@ export default function Navbar() {
             </Show>
 
             <Show when="signed-in">
+              <Link
+                href="/dashboard"
+                className="text-sm text-gray-300 transition-colors hover:text-white"
+              >
+                Mon Espace
+              </Link>
               <UserButton />
             </Show>
           </div>

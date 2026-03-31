@@ -136,7 +136,7 @@ export default function HamburgerMenu() {
                     onClick={close}
                     className="text-gray-300 hover:text-white transition-colors"
                   >
-                    Mon Projet
+                    Mon Espace
                   </Link>
                 )}
               </div>
